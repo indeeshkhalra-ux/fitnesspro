@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitPro Dashboard</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: rgba(255,255,255,0.06);
+    --accent: #7c5cfc;
+    --accent2: #fc5c7d;
+    --accent3: #5cfc9c;
+    --text: #f0eeff;
+    --muted: #6b6b8a;
+    --card-glow: rgba(124,92,252,0.08);
+    --radius: 18px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    overflow-x: hidden;
+  }
+
+  /* ── SIDEBAR ─────────────────────────────────────── */
+  .sidebar {
+    width: 76px;
+    min-height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 0;
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    z-index: 100;
+    transition: width .35s cubic-bezier(.77,0,.175,1);
+    overflow: hidden;
+  }
+  .sidebar:hover { width: 210px; }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 0 22px;
+    margin-bottom: 36px;
+    white-space: nowrap;
+  }
+  .logo i {
+    font-size: 22px;
+    color: var(--accent);
+    min-width: 32px;
+    text-align: center;
+    filter: drop-shadow(0 0 8px var(--accent));
+  }
+  .logo span {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    opacity: 0;
+    transition: opacity .25s .1s;
+  }
+  .sidebar:hover .logo span { opacity: 1; }
+
+  .sidebar nav { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 0 10px; }
+  .sidebar nav a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border-radius: 12px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: all .2s;
+    position: relative;
+  }
+  .sidebar nav a i { min-width: 28px; text-align: center; font-size: 16px; transition: color .2s; }
+  .sidebar nav a span { opacity: 0; transition: opacity .25s .1s; }
+  .sidebar:hover nav a span { opacity: 1; }
+  .sidebar nav a:hover, .sidebar nav a.active {
+    background: rgba(124,92,252,0.12);
+    color: var(--accent);
+  }
+  .sidebar nav a.active i { color: var(--accent); filter: drop-shadow(0 0 6px var(--accent)); }
+  .sidebar nav a.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 50%; transform: translateY(-50%);
+    width: 3px; height: 60%;
+    background: var(--accent);
+    border-radius: 0 4px 4px 0;
+  }
+
+  /* ── MAIN ────────────────────────────────────────── */
+  .main-content {
+    margin-left: 76px;
+    flex: 1;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 1300px;
+  }
+
+  /* ── TOPBAR ──────────────────────────────────────── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    animation: slideDown .6s ease both;
+  }
+  .topbar h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #fff 40%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .topbar p { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .topbar .top-actions { display: flex; gap: 10px; }
+  .topbar button {
+    width: 42px; height: 42px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .2s;
+    font-size: 16px;
+  }
+  .topbar button:hover { border-color: var(--accent); color: var(--accent); background: rgba(124,92,252,.1); }
+
+  /* ── CARDS ───────────────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--card-glow);
+    opacity: 0;
+    transition: opacity .3s;
+    pointer-events: none;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,.4); }
+  .card:hover::before { opacity: 1; }
+  .card h2 { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+
+  /* ── PROFILE ─────────────────────────────────────── */
+  .profile-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(135deg, #1a1025 0%, #0f1a25 100%);
+    border-color: rgba(124,92,252,0.2);
+    animation: fadeUp .6s .1s ease both;
+  }
+  .profile-card::after {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(124,92,252,.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .profile-left { display: flex; align-items: center; gap: 18px; }
+
+  .profile-avatar-container {
+    position: relative;
+    width: 62px; height: 62px;
+    cursor: pointer;
+  }
+  .profile-avatar {
+    width: 62px; height: 62px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--accent);
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+  }
+  .avatar-placeholder {
+    width: 62px; height: 62px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    box-shadow: 0 0 20px rgba(124,92,252,.4);
+  }
+  .edit-avatar {
+    position: absolute;
+    inset: 0; border-radius: 50%;
+    background: rgba(0,0,0,.6);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity .2s;
+    font-size: 14px;
+  }
+  .profile-avatar-container:hover .edit-avatar { opacity: 1; }
+
+  .profile-left > div h2 { font-size: 18px; margin-bottom: 4px; }
+  .profile-left > div p { color: var(--accent); font-size: 13px; font-weight: 500; }
+
+  .streak {
+    background: rgba(252,92,125,.1);
+    border: 1px solid rgba(252,92,125,.2);
+    border-radius: 50px;
+    padding: 8px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent2);
+    animation: pulse 2s ease infinite;
+  }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(252,92,125,.3)} 50%{box-shadow:0 0 0 8px rgba(252,92,125,0)} }
+
+  /* ── STATS GRID ──────────────────────────────────── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .stat-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 22px;
+    animation: fadeUp .6s ease both;
+  }
+  .stat-card:nth-child(1) { animation-delay:.15s; }
+  .stat-card:nth-child(2) { animation-delay:.2s; }
+  .stat-card:nth-child(3) { animation-delay:.25s; }
+  .stat-card:nth-child(4) { animation-delay:.3s; }
+  .stat-card i {
+    font-size: 20px;
+    padding: 10px;
+    border-radius: 12px;
+    background: rgba(124,92,252,.12);
+    color: var(--accent);
+    transition: transform .3s;
+  }
+  .stat-card:hover i { transform: scale(1.15) rotate(-5deg); }
+  .stat-card h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    margin: 0;
+    line-height: 1;
+  }
+  .stat-card p { color: var(--muted); font-size: 13px; }
+  .stat-card:nth-child(2) i { background: rgba(252,92,125,.12); color: var(--accent2); }
+  .stat-card:nth-child(3) i { background: rgba(92,252,156,.12); color: var(--accent3); }
+  .stat-card:nth-child(4) i { background: rgba(252,200,92,.12); color: #fcc85c; }
+
+  /* ── PROGRESS ────────────────────────────────────── */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .section-header h2 { font-size: 15px; color: var(--muted); font-weight: 500; font-family: 'Inter', sans-serif; text-transform: uppercase; letter-spacing: .06em; margin: 0; }
+  .section-header span { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--accent); font-size: 15px; }
+
+  .progress-bar {
+    height: 10px;
+    background: var(--surface2);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  #progressFill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 1s cubic-bezier(.77,0,.175,1);
+    box-shadow: 0 0 12px rgba(124,92,252,.6);
+  }
+
+  /* ── CHART ───────────────────────────────────────── */
+  .chart-card canvas { max-height: 220px; }
+
+  /* ── GRID 2 ──────────────────────────────────────── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+  /* ── TASKS ───────────────────────────────────────── */
+  .task {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background .2s, opacity .3s;
+    border: 1px solid transparent;
+    margin-bottom: 8px;
+  }
+  .task:hover { background: var(--surface2); }
+  .task input[type="checkbox"] { display: none; }
+  .task .check-circle {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--muted);
+    display: flex; align-items: center; justify-content: center;
+    transition: all .3s;
+    flex-shrink: 0;
+  }
+  .task.done .check-circle {
+    background: var(--accent3);
+    border-color: var(--accent3);
+    box-shadow: 0 0 10px rgba(92,252,156,.4);
+  }
+  .task.done .check-circle::after { content: '✓'; color: #000; font-size: 11px; font-weight: 700; }
+  .task.done { opacity: .55; text-decoration: line-through; }
+
+  /* ── TIMER ───────────────────────────────────────── */
+  .timer-card { text-align: center; }
+  #timerDisplay {
+    font-family: 'Syne', sans-serif;
+    font-size: 52px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    background: linear-gradient(135deg, #fff, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 16px 0;
+    transition: all .3s;
+  }
+  .timer-running #timerDisplay { filter: drop-shadow(0 0 20px var(--accent)); }
+  .timer-buttons { display: flex; gap: 10px; justify-content: center; }
+  .timer-buttons button {
+    padding: 10px 28px;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    transition: all .2s;
+    font-family: 'Inter', sans-serif;
+  }
+  #startTimer { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; box-shadow: 0 4px 20px rgba(124,92,252,.4); }
+  #startTimer:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(124,92,252,.6); }
+  #resetTimer { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  #resetTimer:hover { color: var(--text); }
+
+  /* ── NUTRITION ───────────────────────────────────── */
+  .nutrition-item { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .nutrition-item span { width: 70px; font-size: 13px; color: var(--muted); flex-shrink: 0; }
+  .mini-bar { flex: 1; height: 8px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .mini-bar div { height: 100%; border-radius: 99px; transition: width 1.2s cubic-bezier(.77,0,.175,1); width: 0; }
+  #proteinBar { background: linear-gradient(90deg, var(--accent), #a78bfa); box-shadow: 0 0 8px rgba(124,92,252,.5); }
+  #carbsBar { background: linear-gradient(90deg, #fcc85c, #fc5c7d); box-shadow: 0 0 8px rgba(252,200,92,.5); }
+  #fatBar { background: linear-gradient(90deg, var(--accent3), #5cccfc); box-shadow: 0 0 8px rgba(92,252,156,.5); }
+  .nutrition-value { font-size: 12px; color: var(--muted); width: 45px; text-align: right; flex-shrink: 0; }
+
+  /* ── BMI ─────────────────────────────────────────── */
+  .bmi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .bmi-grid input, .bmi-card input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-size: 14px;
+    width: 100%;
+    transition: border-color .2s;
+    font-family: 'Inter', sans-serif;
+  }
+  .bmi-grid input:focus { outline: none; border-color: var(--accent); }
+  #calculateBMI {
+    width: 100%;
+    padding: 11px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .2s;
+    font-family: 'Inter', sans-serif;
+    margin-bottom: 12px;
+  }
+  #calculateBMI:hover { opacity: .9; transform: translateY(-1px); }
+  #bmiResult {
+    text-align: center;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--muted);
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--surface2);
+    transition: all .3s;
+  }
+
+  /* ── WATER ───────────────────────────────────────── */
+  .water-card { text-align: center; }
+  .water-drops { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 16px 0; }
+  .drop {
+    font-size: 22px;
+    opacity: .2;
+    transition: opacity .3s, transform .3s;
+    cursor: default;
+  }
+  .drop.filled { opacity: 1; animation: dropIn .4s ease; }
+  @keyframes dropIn { from { transform: scale(0) translateY(-10px); } to { transform: scale(1) translateY(0); } }
+  #waterBtn {
+    padding: 10px 28px;
+    background: rgba(92,204,252,.12);
+    border: 1px solid rgba(92,204,252,.2);
+    border-radius: 50px;
+    color: #5cccfc;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .2s;
+    font-family: 'Inter', sans-serif;
+  }
+  #waterBtn:hover { background: rgba(92,204,252,.2); transform: translateY(-1px); }
+  .water-card p { color: var(--muted); font-size: 13px; }
+
+  /* ── ACHIEVEMENTS ────────────────────────────────── */
+  #achievementList { display: flex; flex-direction: column; gap: 10px; }
+  .badge {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--surface2);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 500;
+    opacity: .4;
+    transition: all .4s;
+    filter: grayscale(1);
+  }
+  .badge.earned {
+    opacity: 1;
+    filter: none;
+    border-color: rgba(124,92,252,.3);
+    background: rgba(124,92,252,.08);
+    animation: badgeEarn .5s cubic-bezier(.175,.885,.32,1.275) both;
+  }
+  @keyframes badgeEarn { from{transform:scale(.8);opacity:0} to{transform:scale(1);opacity:1} }
+
+  /* ── ACTIONS ─────────────────────────────────────── */
+  .actions-card { display: flex; gap: 12px; align-items: center; }
+  #exportBtn {
+    padding: 11px 22px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .2s;
+    font-family: 'Inter', sans-serif;
+    flex-shrink: 0;
+  }
+  #exportBtn:hover { opacity: .9; transform: translateY(-1px); }
+  #importFile {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 14px;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    flex: 1;
+  }
+  #importFile::-webkit-file-upload-button {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 12px;
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+    margin-right: 10px;
+    transition: all .2s;
+  }
+
+  /* ── MODAL ───────────────────────────────────────── */
+  .modal {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.8);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal.open { display: flex; animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .modal-content {
+    background: var(--surface);
+    border: 1px solid rgba(124,92,252,.3);
+    border-radius: 24px;
+    padding: 40px;
+    text-align: center;
+    max-width: 360px;
+    width: 90%;
+    animation: popIn .4s cubic-bezier(.175,.885,.32,1.275) both;
+    box-shadow: 0 0 80px rgba(124,92,252,.3);
+  }
+  @keyframes popIn { from{transform:scale(.8);opacity:0} to{transform:scale(1);opacity:1} }
+  .modal-content h2 { font-family:'Syne',sans-serif; font-size:28px; margin-bottom:10px; }
+  .modal-content p { color:var(--muted); font-size:15px; margin-bottom:24px; }
+  #closeModal {
+    padding: 12px 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 50px;
+    color: #fff;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all .2s;
+    font-family: 'Inter', sans-serif;
+  }
+  #closeModal:hover { transform: scale(1.05); }
+
+  /* ── ANIMATIONS ──────────────────────────────────── */
+  @keyframes slideDown { from{transform:translateY(-20px);opacity:0} to{transform:translateY(0);opacity:1} }
+  @keyframes fadeUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+  .card { animation: fadeUp .5s ease both; }
+  .profile-card { animation-delay:.05s; }
+  .stats-grid .stat-card { animation-delay: calc(var(--i) * .08s + .1s); }
+  section:nth-child(5) .card { animation-delay:.3s; }
+  section:nth-child(6) .card { animation-delay:.35s; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 99px; }
+
+  /* ── RESPONSIVE ──────────────────────────────────── */
+  @media(max-width:900px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  @media(max-width:600px) {
+    .main-content { padding: 16px; margin-left: 0; padding-bottom: 80px; }
+    .sidebar { width: 100%; height: 60px; min-height: unset; flex-direction: row; top: auto; bottom: 0; border-right: none; border-top: 1px solid var(--border); padding: 0; }
+    .sidebar:hover { width: 100%; height: 60px; }
+    .logo, .logo span { display: none; }
+    .sidebar nav { flex-direction: row; padding: 0; width: 100%; justify-content: space-around; }
+    .sidebar nav a { flex-direction: column; gap: 2px; padding: 8px; font-size: 9px; }
+    .sidebar nav a span { opacity: 1; font-size: 9px; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .profile-card { flex-direction: column; align-items: flex-start; gap: 12px; }
+  }
+
+  /* Ambient glow orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: .12;
+    filter: blur(80px);
+    animation: drift 10s ease-in-out infinite alternate;
+  }
+  .orb1 { width:400px; height:400px; background:var(--accent); top:-100px; left:50px; animation-delay:0s; }
+  .orb2 { width:300px; height:300px; background:var(--accent2); bottom:100px; right:100px; animation-delay:-3s; }
+  @keyframes drift { from{transform:translate(0,0)} to{transform:translate(40px,40px)} }
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="logo">
+    <i class="fa-solid fa-dumbbell"></i>
+    <span>FitPro</span>
+  </div>
+  <nav>
+    <a href="#" class="active"><i class="fa-solid fa-chart-line"></i><span>Dashboard</span></a>
+    <a href="#"><i class="fa-solid fa-fire"></i><span>Activity</span></a>
+    <a href="#"><i class="fa-solid fa-utensils"></i><span>Nutrition</span></a>
+    <a href="#"><i class="fa-solid fa-trophy"></i><span>Achievements</span></a>
+    <a href="#"><i class="fa-solid fa-user"></i><span>Profile</span></a>
+  </nav>
+</aside>
+
+<!-- Main -->
+<main class="main-content">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div>
+      <h1>Fitness Dashboard</h1>
+      <p id="greeting">Track your workouts and health goals</p>
+    </div>
+    <div class="top-actions">
+      <button id="themeBtn" title="Toggle theme"><i class="fa-solid fa-moon"></i></button>
+    </div>
+  </header>
+
+  <!-- Profile -->
+  <section class="profile-card card">
+    <div class="profile-left">
+      <div class="profile-avatar-container" id="avatarContainer">
+        <div class="avatar-placeholder" id="avatarPlaceholder">FA</div>
+        <div class="edit-avatar"><i class="fa-solid fa-camera"></i></div>
+        <input type="file" id="avatarInput" accept="image/*" hidden>
+      </div>
+      <div>
+        <h2>Fitness Athlete</h2>
+        <p>Level 5 &bull; Intermediate</p>
+      </div>
+    </div>
+    <div class="streak">🔥 <span id="streakCount">0</span> Day Streak</div>
+  </section>
+
+  <!-- Stats -->
+  <section class="stats-grid">
+    <div class="card stat-card" style="--i:1">
+      <i class="fa-solid fa-chart-simple"></i>
+      <h2 id="progressPercent">0%</h2>
+      <p>Progress</p>
+    </div>
+    <div class="card stat-card" style="--i:2">
+      <i class="fa-solid fa-fire"></i>
+      <h2 id="calories">0</h2>
+      <p>Calories Burned</p>
+    </div>
+    <div class="card stat-card" style="--i:3">
+      <i class="fa-solid fa-glass-water"></i>
+      <h2 id="waterCount">0/8</h2>
+      <p>Water Intake</p>
+    </div>
+    <div class="card stat-card" style="--i:4">
+      <i class="fa-solid fa-shoe-prints"></i>
+      <h2 id="steps">0</h2>
+      <p>Steps Today</p>
+    </div>
+  </section>
+
+  <!-- Progress -->
+  <section class="card">
+    <div class="section-header">
+      <h2>Today's Progress</h2>
+      <span id="progressLabel">0%</span>
+    </div>
+    <div class="progress-bar"><div id="progressFill"></div></div>
+  </section>
+
+  <!-- Chart -->
+  <section class="card chart-card">
+    <div class="section-header">
+      <h2>Weekly Activity</h2>
+      <span style="color:var(--muted);font-size:12px">Calories Burned</span>
+    </div>
+    <canvas id="weeklyChart"></canvas>
+  </section>
+
+  <!-- Workout + Timer -->
+  <div class="grid-2">
+    <div class="card">
+      <h2>Today's Workout</h2>
+      <label class="task" data-cal="120">
+        <span class="check-circle"></span>
+        <input type="checkbox" class="taskCheck">
+        Morning Stretch
+      </label>
+      <label class="task" data-cal="250">
+        <span class="check-circle"></span>
+        <input type="checkbox" class="taskCheck">
+        Cardio Workout
+      </label>
+      <label class="task" data-cal="300">
+        <span class="check-circle"></span>
+        <input type="checkbox" class="taskCheck">
+        Strength Training
+      </label>
+      <label class="task" data-cal="150">
+        <span class="check-circle"></span>
+        <input type="checkbox" class="taskCheck">
+        Yoga Session
+      </label>
+    </div>
+
+    <div class="card timer-card" id="timerCard">
+      <h2>Workout Timer</h2>
+      <div id="timerDisplay">00:00</div>
+      <div class="timer-buttons">
+        <button id="startTimer">▶ Start</button>
+        <button id="resetTimer">↺ Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nutrition -->
+  <div class="card">
+    <h2>Nutrition Tracker</h2>
+    <div class="nutrition-item">
+      <span>Protein</span>
+      <div class="mini-bar"><div id="proteinBar"></div></div>
+      <span class="nutrition-value" id="proteinVal">68g</span>
+    </div>
+    <div class="nutrition-item">
+      <span>Carbs</span>
+      <div class="mini-bar"><div id="carbsBar"></div></div>
+      <span class="nutrition-value" id="carbsVal">142g</span>
+    </div>
+    <div class="nutrition-item">
+      <span>Fats</span>
+      <div class="mini-bar"><div id="fatBar"></div></div>
+      <span class="nutrition-value" id="fatVal">45g</span>
+    </div>
+  </div>
+
+  <!-- BMI + Water side by side -->
+  <div class="grid-2">
+    <div class="card bmi-card">
+      <h2>BMI Calculator</h2>
+      <div class="bmi-grid">
+        <input type="number" id="weight" placeholder="Weight (kg)" min="1">
+        <input type="number" id="height" placeholder="Height (cm)" min="1">
+      </div>
+      <button id="calculateBMI">Calculate BMI</button>
+      <p id="bmiResult">Enter your weight and height above</p>
+    </div>
+
+    <div class="card water-card">
+      <h2>Hydration Tracker</h2>
+      <p id="waterStatus">0 of 8 glasses today</p>
+      <div class="water-drops" id="waterDrops"></div>
+      <button id="waterBtn">💧 Log a Glass</button>
+    </div>
+  </div>
+
+  <!-- Achievements -->
+  <div class="card">
+    <h2>Achievements</h2>
+    <div id="achievementList">
+      <div class="badge" id="badge-workout">🏆 Complete a workout</div>
+      <div class="badge" id="badge-water">💧 Drink 8 glasses of water</div>
+      <div class="badge" id="badge-streak">🔥 Maintain a 3-day streak</div>
+    </div>
+  </div>
+
+  <!-- Export / Import -->
+  <div class="card actions-card">
+    <button id="exportBtn"><i class="fa-solid fa-download"></i> Export Progress</button>
+    <input type="file" id="importFile" accept=".json">
+  </div>
+
+</main>
+
+<!-- Modal -->
+<div class="modal" id="completionModal">
+  <div class="modal-content">
+    <h2>🎉 Workout Done!</h2>
+    <p>You crushed today's full workout. Keep the momentum going tomorrow!</p>
+    <button id="closeModal">Awesome!</button>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────
+const state = {
+  streak: parseInt(localStorage.getItem('streak') || '0'),
+  calories: 0,
+  water: 0,
+  steps: Math.floor(Math.random() * 4000) + 3000,
+  tasks: [false,false,false,false],
+  timerSecs: 0,
+  timerRunning: false,
+  timerInterval: null,
+  themeLight: false,
+};
+
+// ── INIT ───────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  updateStreak();
+  updateSteps();
+  initChart();
+  initNutrition();
+  initWaterDrops();
+  initTasks();
+  updateProgress();
+  setTimeout(() => {
+    document.getElementById('proteinBar').style.width = '68%';
+    document.getElementById('carbsBar').style.width = '55%';
+    document.getElementById('fatBar').style.width = '40%';
+  }, 500);
+  setGreeting();
+});
+
+// ── GREETING ───────────────────────────────────────────
+function setGreeting() {
+  const h = new Date().getHours();
+  const g = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('greeting').textContent = g + ' — let\'s get moving!';
+}
+
+// ── STREAK ─────────────────────────────────────────────
+function updateStreak() {
+  document.getElementById('streakCount').textContent = state.streak;
+}
+
+// ── STEPS (animated counter) ──────────────────────────
+function updateSteps() {
+  const el = document.getElementById('steps');
+  let current = 0;
+  const target = state.steps;
+  const inc = Math.ceil(target / 60);
+  const t = setInterval(() => {
+    current = Math.min(current + inc, target);
+    el.textContent = current.toLocaleString();
+    if (current >= target) clearInterval(t);
+  }, 20);
+}
+
+// ── PROGRESS ───────────────────────────────────────────
+function updateProgress() {
+  const done = state.tasks.filter(Boolean).length;
+  const total = state.tasks.length;
+  const pct = Math.round((done / total) * 100);
+  document.getElementById('progressPercent').textContent = pct + '%';
+  document.getElementById('progressLabel').textContent = pct + '%';
+  setTimeout(() => {
+    document.getElementById('progressFill').style.width = pct + '%';
+  }, 100);
+  updateCalories();
+  checkAchievements();
+  if (done === total) showModal();
+}
+
+// ── TASKS ──────────────────────────────────────────────
+function initTasks() {
+  document.querySelectorAll('.task').forEach((label, i) => {
+    label.addEventListener('click', (e) => {
+      e.preventDefault();
+      state.tasks[i] = !state.tasks[i];
+      label.classList.toggle('done', state.tasks[i]);
+      updateProgress();
+    });
+  });
+}
+
+// ── CALORIES ───────────────────────────────────────────
+function updateCalories() {
+  const calMap = [120, 250, 300, 150];
+  state.calories = state.tasks.reduce((sum, done, i) => done ? sum + calMap[i] : sum, 0);
+  const el = document.getElementById('calories');
+  const target = state.calories;
+  let current = 0;
+  const inc = Math.max(1, Math.ceil(target / 40));
+  const t = setInterval(() => {
+    current = Math.min(current + inc, target);
+    el.textContent = current;
+    if (current >= target) clearInterval(t);
+  }, 20);
+}
+
+// ── TIMER ──────────────────────────────────────────────
+document.getElementById('startTimer').addEventListener('click', () => {
+  const btn = document.getElementById('startTimer');
+  if (!state.timerRunning) {
+    state.timerRunning = true;
+    btn.textContent = '⏸ Pause';
+    document.getElementById('timerCard').classList.add('timer-running');
+    state.timerInterval = setInterval(() => {
+      state.timerSecs++;
+      renderTimer();
+    }, 1000);
+  } else {
+    state.timerRunning = false;
+    btn.textContent = '▶ Resume';
+    document.getElementById('timerCard').classList.remove('timer-running');
+    clearInterval(state.timerInterval);
+  }
+});
+
+document.getElementById('resetTimer').addEventListener('click', () => {
+  state.timerRunning = false;
+  clearInterval(state.timerInterval);
+  state.timerSecs = 0;
+  document.getElementById('startTimer').textContent = '▶ Start';
+  document.getElementById('timerCard').classList.remove('timer-running');
+  renderTimer();
+});
+
+function renderTimer() {
+  const m = String(Math.floor(state.timerSecs / 60)).padStart(2, '0');
+  const s = String(state.timerSecs % 60).padStart(2, '0');
+  document.getElementById('timerDisplay').textContent = m + ':' + s;
+}
+
+// ── BMI ────────────────────────────────────────────────
+document.getElementById('calculateBMI').addEventListener('click', () => {
+  const w = parseFloat(document.getElementById('weight').value);
+  const h = parseFloat(document.getElementById('height').value);
+  const res = document.getElementById('bmiResult');
+  if (!w || !h || w <= 0 || h <= 0) {
+    res.textContent = '⚠ Please enter valid weight and height.';
+    res.style.color = 'var(--accent2)';
+    return;
+  }
+  const bmi = (w / ((h / 100) ** 2)).toFixed(1);
+  let cat, color;
+  if      (bmi < 18.5) { cat = 'Underweight';    color = '#5cccfc'; }
+  else if (bmi < 25)   { cat = 'Normal weight ✓'; color = 'var(--accent3)'; }
+  else if (bmi < 30)   { cat = 'Overweight';      color = '#fcc85c'; }
+  else                 { cat = 'Obese';            color = 'var(--accent2)'; }
+  res.innerHTML = `BMI: <strong style="color:${color}">${bmi}</strong> — ${cat}`;
+  res.style.color = 'var(--text)';
+});
+
+// ── WATER ──────────────────────────────────────────────
+function initWaterDrops() {
+  const container = document.getElementById('waterDrops');
+  container.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const d = document.createElement('span');
+    d.className = 'drop';
+    d.textContent = '💧';
+    container.appendChild(d);
+  }
+  refreshDrops();
+}
+
+function refreshDrops() {
+  document.querySelectorAll('.drop').forEach((d, i) => {
+    d.classList.toggle('filled', i < state.water);
+  });
+  document.getElementById('waterStatus').textContent = `${state.water} of 8 glasses today`;
+  document.getElementById('waterCount').textContent = state.water + '/8';
+}
+
+document.getElementById('waterBtn').addEventListener('click', () => {
+  if (state.water < 8) {
+    state.water++;
+    refreshDrops();
+    checkAchievements();
+  }
+});
+
+// ── ACHIEVEMENTS ───────────────────────────────────────
+function checkAchievements() {
+  const done = state.tasks.filter(Boolean).length;
+  if (done > 0) document.getElementById('badge-workout').classList.add('earned');
+  if (state.water >= 8) document.getElementById('badge-water').classList.add('earned');
+  if (state.streak >= 3) document.getElementById('badge-streak').classList.add('earned');
+}
+
+// ── MODAL ──────────────────────────────────────────────
+function showModal() {
+  state.streak++;
+  localStorage.setItem('streak', state.streak);
+  updateStreak();
+  document.getElementById('completionModal').classList.add('open');
+}
+document.getElementById('closeModal').addEventListener('click', () => {
+  document.getElementById('completionModal').classList.remove('open');
+});
+document.getElementById('completionModal').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+});
+
+// ── AVATAR ────────────────────────────────────────────
+document.getElementById('avatarContainer').addEventListener('click', () => {
+  document.getElementById('avatarInput').click();
+});
+document.getElementById('avatarInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const container = document.getElementById('avatarContainer');
+    container.innerHTML = `
+      <img class="profile-avatar" src="${ev.target.result}" style="object-fit:cover">
+      <div class="edit-avatar"><i class="fa-solid fa-camera"></i></div>
+      <input type="file" id="avatarInput" accept="image/*" hidden>
+    `;
+    container.querySelector('img').parentElement.querySelector('.edit-avatar').previousElementSibling;
+    // re-bind
+    container.addEventListener('click', () => document.getElementById('avatarInput').click());
+    document.getElementById('avatarInput').addEventListener('change', arguments.callee);
+  };
+  reader.readAsDataURL(file);
+});
+
+// ── THEME ─────────────────────────────────────────────
+document.getElementById('themeBtn').addEventListener('click', () => {
+  state.themeLight = !state.themeLight;
+  const icon = document.querySelector('#themeBtn i');
+  if (state.themeLight) {
+    document.documentElement.style.setProperty('--bg', '#f4f3ff');
+    document.documentElement.style.setProperty('--surface', '#ffffff');
+    document.documentElement.style.setProperty('--surface2', '#eeecff');
+    document.documentElement.style.setProperty('--text', '#1a1028');
+    document.documentElement.style.setProperty('--muted', '#7c6fa0');
+    document.documentElement.style.setProperty('--border', 'rgba(0,0,0,0.08)');
+    icon.className = 'fa-solid fa-sun';
+  } else {
+    document.documentElement.style.setProperty('--bg', '#0a0a0f');
+    document.documentElement.style.setProperty('--surface', '#111118');
+    document.documentElement.style.setProperty('--surface2', '#1a1a24');
+    document.documentElement.style.setProperty('--text', '#f0eeff');
+    document.documentElement.style.setProperty('--muted', '#6b6b8a');
+    document.documentElement.style.setProperty('--border', 'rgba(255,255,255,0.06)');
+    icon.className = 'fa-solid fa-moon';
+  }
+});
+
+// ── CHART ─────────────────────────────────────────────
+function initChart() {
+  const ctx = document.getElementById('weeklyChart').getContext('2d');
+  const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const data = [320, 450, 280, 510, 390, 620, 480];
+
+  const gradient = ctx.createLinearGradient(0, 0, 0, 220);
+  gradient.addColorStop(0, 'rgba(124,92,252,0.4)');
+  gradient.addColorStop(1, 'rgba(124,92,252,0)');
+
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Calories',
+        data,
+        backgroundColor: data.map((_, i) => i === 5 ? 'rgba(252,92,125,0.9)' : 'rgba(124,92,252,0.7)'),
+        borderRadius: 8,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1a1a24',
+          borderColor: 'rgba(124,92,252,.3)',
+          borderWidth: 1,
+          titleColor: '#f0eeff',
+          bodyColor: '#a78bfa',
+          padding: 10,
+          callbacks: { label: ctx => ` ${ctx.raw} kcal` }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#6b6b8a', font: { family: 'Inter', size: 12 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#6b6b8a', font: { family: 'Inter', size: 11 } } }
+      }
+    }
+  });
+}
+
+// ── NUTRITION ─────────────────────────────────────────
+function initNutrition() { /* bars animated via CSS after DOM load */ }
+
+// ── EXPORT ────────────────────────────────────────────
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const exportData = {
+    date: new Date().toISOString(),
+    streak: state.streak,
+    calories: state.calories,
+    water: state.water,
+    steps: state.steps,
+    tasks: state.tasks,
+    timerSeconds: state.timerSecs,
+  };
+  const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `fitpro-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// ── IMPORT ────────────────────────────────────────────
+document.getElementById('importFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (d.streak !== undefined) { state.streak = d.streak; updateStreak(); }
+      if (d.water !== undefined) { state.water = d.water; refreshDrops(); }
+      if (d.steps !== undefined) { state.steps = d.steps; updateSteps(); }
+      if (Array.isArray(d.tasks)) {
+        state.tasks = d.tasks;
+        document.querySelectorAll('.task').forEach((l, i) => l.classList.toggle('done', state.tasks[i]));
+        updateProgress();
+      }
+      alert('✅ Progress imported successfully!');
+    } catch {
+      alert('❌ Invalid file format.');
+    }
+  };
+  reader.readAsText(file);
+});
+</script>
+</body>
+</html>
